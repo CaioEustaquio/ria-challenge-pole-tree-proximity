@@ -1,0 +1,16 @@
+.venv
+.git
+.gitignore
+.env
+.env.example
+*.pt
+*.pth
+checkpoints
+dados
+tests
+__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+README.md

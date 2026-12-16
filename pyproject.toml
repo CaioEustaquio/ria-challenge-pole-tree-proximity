@@ -1,0 +1,58 @@
+[project]
+name = "teste-api"
+version = "0.1.0"
+description = "API de análise de conflito entre vegetação e rede elétrica"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.34,<1.0",
+    "python-multipart>=0.0.20",
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "numpy==1.26.4",
+    "opencv-python==4.11.0.86",
+    "pillow>=11.0,<13",
+    "scipy>=1.14,<2",
+    "httpx>=0.28,<1.0",
+    "ultralytics==8.4.226",
+    "torch==2.7.1",
+    "torchvision==0.22.1",
+    "depth-pro @ git+https://github.com/apple-aiml-research/ml-depth-pro@9e65e4dbe9568d23c546fcec53302b10445e109e",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<10",
+    "pytest-cov>=6.0,<8",
+    "ruff>=0.11,<1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+# Produção Linux x86_64 usa CUDA 12.8; Mac/CPU continuam no PyPI.
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]
+torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]
+
+[tool.uv]
+# O código é executado a partir da raiz do projeto; não é um pacote instalável.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

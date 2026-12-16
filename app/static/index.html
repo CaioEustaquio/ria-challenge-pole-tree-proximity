@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Análise visual de conflito entre vegetação e rede elétrica com YOLO11-seg e Depth Pro.">
+  <title>Vegetação × Rede elétrica</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <div class="emblema" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="40" height="40" rx="12" fill="url(#folha-grad)"/>
+          <path d="M29 11C21.5 11.4 15.6 15.2 13.4 22.1C12.5 24.9 12.7 27.6 13.2 29.4C15.1 29.9 17.8 30 20.6 29.1C27.5 26.8 30.8 20.8 29 11Z" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M11 30.5C15.5 25.5 20.2 20.8 26.5 14.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M17.5 21.5H23" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="folha-grad" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#228b5a"/>
+              <stop offset="1" stop-color="#134e35"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <p class="sobrescrito">Inspeção ambiental assistida</p>
+        <h1>Vegetação <span aria-hidden="true">×</span> rede elétrica</h1>
+      </div>
+    </div>
+    <div class="selos">
+      <span id="perfil-selo" class="selo selo-perfil" hidden></span>
+      <span class="selo selo-modelo">YOLO11-seg + Depth Pro</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="painel" aria-labelledby="titulo-envio">
+      <h2 id="titulo-envio">1. Envie a foto</h2>
+
+      <form id="form-analise" novalidate>
+        <label id="zona-upload" class="zona-upload" for="arquivo">
+          <input id="arquivo" name="file" type="file" accept="image/jpeg,image/png" required>
+          <span class="zona-icone" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4"/>
+              <path d="m7 9 5-5 5 5"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+          </span>
+          <strong>Arraste uma foto ou clique para escolher</strong>
+          <small>JPEG ou PNG. A imagem não é salva por padrão.</small>
+          <span id="nome-arquivo" class="nome-arquivo"></span>
+        </label>
+
+        <div class="campos">
+          <label>
+            <span>API key <code>X-API-Key</code></span>
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="cole a chave padrão ou de adm" required>
+            <small id="perfil-status" class="perfil-status" hidden></small>
+          </label>
+          <label>
+            <span>Focal em pixels <em>opcional</em></span>
+            <input id="focal" type="number" min="1" step="1" inputmode="numeric"
+                   placeholder="ex.: 1000">
+          </label>
+          <label>
+            <span>Modelo do celular <em>opcional</em></span>
+            <input id="device-model" type="text" autocomplete="off"
+                   placeholder="ex.: iPhone 13">
+          </label>
+        </div>
+
+        <label class="lembrar">
+          <input id="lembrar" type="checkbox">
+          Lembrar a API key nesta aba
+        </label>
+
+        <button id="btn-analisar" type="submit">Analisar imagem</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <p class="nota">
+        A chave é enviada apenas para esta API, no cabeçalho <code>X-API-Key</code>.
+        Ela não é gravada em log.
+      </p>
+    </section>
+
+    <section class="painel painel-resultado" aria-labelledby="titulo-resultado">
+      <h2 id="titulo-resultado">2. Resultado</h2>
+
+      <div id="vazio" class="vazio">
+        <span class="vazio-icone" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#e6f4ea" stroke="#bfd9c5" stroke-width="1.5"/>
+            <path d="M14 44C19.5 39.5 25.5 38 32 38C38.5 38 44.5 39.5 50 44" stroke="#6aa67e" stroke-width="2" stroke-linecap="round"/>
+            <path d="M32 42V26" stroke="#4d7c5b" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M32 29C25 29 21 24 23 18C27.5 16 32 19 32 24C32 19 36.5 16 41 18C43 24 39 29 32 29Z" fill="#2e8b57" fill-opacity="0.22" stroke="#1f6b45" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="47" cy="20" r="3.5" fill="#f59e0b" fill-opacity="0.35" stroke="#d97706" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <strong>Pronto para inspecionar a copa e a fiação</strong>
+        <p>Envie uma foto de rua para estimar a distância 3D, o risco e visualizar as segmentações.</p>
+      </div>
+
+      <div id="conteudo" hidden>
+        <div id="resumo" class="resumo" hidden>
+          <div class="linha-risco">
+            <span id="risco" class="risco">—</span>
+            <div class="metricas">
+              <div>
+                <span id="distancia">—</span>
+                <small>distância mínima</small>
+              </div>
+              <div>
+                <span id="incerteza">—</span>
+                <small>incerteza</small>
+              </div>
+              <div>
+                <span id="confianca">—</span>
+                <small>confiança</small>
+              </div>
+            </div>
+          </div>
+
+          <p id="aviso-seguranca" class="aviso-seguranca"></p>
+          <div id="meta" class="meta"></div>
+          <div id="avisos" class="avisos" hidden></div>
+        </div>
+
+        <div id="galeria-visualizacao" class="galeria-visualizacao">
+          <figure class="visualizacao">
+            <figcaption class="titulo-visualizacao">Segmentação (YOLO11-seg)</figcaption>
+            <div id="palco" class="palco">
+              <img id="preview" alt="Foto enviada para análise" hidden>
+              <canvas id="overlay" aria-hidden="true"></canvas>
+            </div>
+            <figcaption>
+              Contornos:
+              <span class="legenda legenda-vegetacao">vegetação</span>
+              <span class="legenda legenda-fio">fio</span>
+              <span class="legenda legenda-poste">poste</span>
+            </figcaption>
+          </figure>
+
+          <figure id="bloco-depth" class="visualizacao visualizacao-depth" hidden>
+            <figcaption class="titulo-visualizacao">
+              <span>Mapa de profundidade (Depth Pro)</span>
+              <span class="selo-adm">ADM</span>
+            </figcaption>
+            <div class="palco palco-depth">
+              <img id="depth-img" alt="Mapa de profundidade estimado pelo Depth Pro" hidden>
+            </div>
+            <figcaption class="legenda-depth">
+              <span>Mais perto (<strong id="depth-min">—</strong>)</span>
+              <span class="barra-gradiente-depth" aria-hidden="true"></span>
+              <span>Mais longe (<strong id="depth-max">—</strong>)</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div id="detalhes" hidden>
+          <div id="deteccoes" class="deteccoes"></div>
+          <details class="bruto">
+            <summary>JSON completo da resposta</summary>
+            <pre id="json"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>
+      <strong>Atenção:</strong> ferramenta de apoio à decisão. Não substitui inspeção,
+      laudo ou procedimento de segurança por profissional habilitado.
+      Nunca se aproxime da rede elétrica.
+    </p>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

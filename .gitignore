@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Local model weights and data
+*.pt
+*.pth
+checkpoints/
+dados/
+
+# macOS
+.DS_Store
