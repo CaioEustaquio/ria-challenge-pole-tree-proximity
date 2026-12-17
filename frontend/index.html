@@ -1,181 +1,33 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Análise de Vegetação e Fios</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Registro e acompanhamento de ocorrências de árvores próximas à rede elétrica.">
+  <meta name="theme-color" content="#e9f3ec">
+  <title>Tree2Wire</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="container">
-    <header class="header">
-      <div class="brand">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="40" height="40" rx="12" fill="url(#leaf-grad-dark)"/>
-            <path d="M29 11C21.5 11.4 15.6 15.2 13.4 22.1C12.5 24.9 12.7 27.6 13.2 29.4C15.1 29.9 17.8 30 20.6 29.1C27.5 26.8 30.8 20.8 29 11Z" fill="rgba(52,211,153,0.22)" stroke="#a7f3d0" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M11 30.5C15.5 25.5 20.2 20.8 26.5 14.5" stroke="#ecfdf5" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M17.5 21.5H23" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"/>
-            <defs>
-              <linearGradient id="leaf-grad-dark" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#15803d"/>
-                <stop offset="1" stop-color="#064e3b"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div>
-          <p class="eyebrow">Inspeção ambiental assistida</p>
-          <h1>Análise de Vegetação e Fios</h1>
-          <p class="subtitle">Envie uma foto para ver distância, incerteza e risco entre copa e rede.</p>
-        </div>
-      </div>
-      <div class="header-badges">
-        <span id="perfil-badge" class="badge badge-neutro" hidden></span>
-        <span id="health-status" class="badge badge-neutro">API: verificando...</span>
-      </div>
-    </header>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <a class="marca" href="#/">
+        <strong>TREE2WIRE</strong>
+        <span>Inspeção ambiental assistida</span>
+      </a>
+      <nav id="navegacao" class="navegacao" aria-label="Principal"></nav>
+    </div>
+  </header>
 
-    <section class="grid">
-      <form id="analise-form" class="card">
-        <h2>1. Enviar foto</h2>
+  <main id="tela" class="tela" tabindex="-1"></main>
 
-        <label class="field">
-          <span>Endereço da API</span>
-          <input type="url" id="api-url" value="http://127.0.0.1:8000" required />
-        </label>
+  <footer class="rodape">
+    <p>Ferramenta de apoio à decisão. Não substitui inspeção por profissional habilitado. Não se aproxime da rede elétrica.</p>
+  </footer>
 
-        <label class="field">
-          <span>Sua chave (X-API-Key)</span>
-          <input type="password" id="api-key" placeholder="Cole sua API_KEY ou API_KEY_ADMIN aqui" autocomplete="off" required />
-          <small id="perfil-hint" class="muted" hidden></small>
-        </label>
-
-        <label class="field">
-          <span>Escolha a foto da rua</span>
-          <input type="file" id="foto-input" accept="image/jpeg,image/png,image/webp" required />
-        </label>
-
-        <div class="row-2">
-          <label class="field">
-            <span>Focal em pixels (opcional)</span>
-            <input type="number" step="any" min="1" id="focal-input" placeholder="Ex.: 1000" />
-          </label>
-
-          <label class="field">
-            <span>Modelo do celular (opcional)</span>
-            <input type="text" id="device-input" placeholder="Ex.: iPhone 13" />
-          </label>
-        </div>
-
-        <button type="submit" id="submit-btn" class="btn-primary">Analisar imagem</button>
-        <p id="feedback-erro" class="erro-box" hidden></p>
-      </form>
-
-      <section class="card">
-        <h2>2. Resultado</h2>
-
-        <div id="visual-grid" class="visual-grid">
-          <figure class="visual-card">
-            <figcaption class="visual-title">Segmentação (YOLO11-seg)</figcaption>
-            <div class="preview-box" id="preview-box">
-              <span class="muted">Nenhuma imagem escolhida</span>
-              <div class="preview-stage" id="preview-stage" hidden>
-                <img id="preview-img" alt="Prévia da foto escolhida" />
-                <canvas id="yolo-overlay" aria-hidden="true"></canvas>
-              </div>
-            </div>
-            <figcaption class="visual-legend">
-              Contornos:
-              <span class="legenda legenda-vegetacao">vegetação</span>
-              <span class="legenda legenda-fio">fio</span>
-              <span class="legenda legenda-poste">poste</span>
-            </figcaption>
-          </figure>
-
-          <figure id="depth-card" class="visual-card" hidden>
-            <figcaption class="visual-title">
-              <span>Mapa de profundidade (Depth Pro)</span>
-              <span class="badge badge-adm">ADM</span>
-            </figcaption>
-            <div class="preview-box" id="depth-box">
-              <img id="depth-img" alt="Mapa de profundidade estimado pelo Depth Pro" hidden />
-            </div>
-            <figcaption class="visual-legend depth-legend">
-              <span>Mais perto (<strong id="depth-min">—</strong>)</span>
-              <span class="depth-gradient-bar" aria-hidden="true"></span>
-              <span>Mais longe (<strong id="depth-max">—</strong>)</span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div id="resultado-vazio" class="muted">
-          O resultado vai aparecer aqui assim que você enviar uma foto.
-        </div>
-
-        <div id="resultado-conteudo" hidden>
-          <div class="risco-header">
-            <span>Nível de risco</span>
-            <span id="risco-badge" class="badge badge-neutro">—</span>
-          </div>
-
-          <dl class="metricas">
-            <div>
-              <dt>Distância mínima</dt>
-              <dd id="metric-distancia">—</dd>
-            </div>
-            <div>
-              <dt>Incerteza (±)</dt>
-              <dd id="metric-incerteza">—</dd>
-            </div>
-            <div>
-              <dt>Distância menos incerteza</dt>
-              <dd id="metric-lower">—</dd>
-            </div>
-            <div>
-              <dt>Dispositivo</dt>
-              <dd id="metric-dispositivo">—</dd>
-            </div>
-            <div>
-              <dt>Origem da focal</dt>
-              <dd id="metric-focal">—</dd>
-            </div>
-          </dl>
-
-          <p id="aviso-seguranca" class="aviso-box" hidden></p>
-
-          <details class="json-box">
-            <summary>Ver JSON completo da API</summary>
-            <pre id="json-raw"></pre>
-          </details>
-        </div>
-      </section>
-    </section>
-
-    <section class="card">
-      <h2>3. Histórico desta sessão</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Arquivo</th>
-              <th>Risco</th>
-              <th>Distância</th>
-              <th>Incerteza</th>
-              <th>Dispositivo</th>
-              <th>Focal</th>
-            </tr>
-          </thead>
-          <tbody id="historico-tbody">
-            <tr>
-              <td colspan="6" class="muted">Nenhuma foto analisada ainda.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <script type="module" src="app.js"></script>
+  <noscript>Ative o JavaScript para usar o Tree2Wire.</noscript>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
