@@ -39,6 +39,8 @@ def settings(tmp_path: Path) -> Settings:
         risco_limiar_medio_m=2.0,
         erro_relativo_profundidade=0.02,
         salvar_imagens=False,
+        database_url=f"file:{tmp_path / 'dados' / 'teste.db'}",
+        uploads_dir=tmp_path / "uploads",
     )
 
 
