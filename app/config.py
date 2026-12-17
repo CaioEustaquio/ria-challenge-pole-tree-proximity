@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     max_upload_mb: float = 20.0
 
+    # Ocorrências: banco, imagens e sessões
+    database_url: str = "file:./data/database.db"
+    uploads_dir: Path = Path("data/uploads")
+    sessao_horas: float = 12.0
+    # False sobe a aplicação sem carregar os modelos; as análises ficam PENDING.
+    analise_habilitada: bool = True
+    # Ligue somente após validar as distâncias com medições de campo.
+    distancia_validada: bool = False
+
     # Imagem
     max_image_side: int = 1280
     simplificar_epsilon_rel: float = 0.002
@@ -82,6 +91,23 @@ class Settings(BaseSettings):
     # Persistência opcional (LGPD: desligada por padrão)
     salvar_imagens: bool = False
     dir_imagens: Path = Path("dados/imagens")
+
+    @field_validator("database_url")
+    @classmethod
+    def validar_database_url(cls, valor: str) -> str:
+        if not valor.startswith("file:") or not valor.removeprefix("file:").strip():
+            raise ValueError(
+                "DATABASE_URL deve ter o formato file:<caminho>, "
+                "por exemplo file:./data/database.db."
+            )
+        return valor
+
+    @field_validator("sessao_horas")
+    @classmethod
+    def validar_sessao_horas(cls, valor: float) -> float:
+        if valor <= 0:
+            raise ValueError("SESSAO_HORAS deve ser maior que zero.")
+        return valor
 
     @field_validator("depth_backend")
     @classmethod
@@ -242,6 +268,15 @@ class Settings(BaseSettings):
     @property
     def origens_cors(self) -> list[str]:
         return [origem.strip() for origem in self.cors_origins.split(",") if origem.strip()]
+
+    @property
+    def caminho_banco(self) -> Path:
+        return Path(self.database_url.removeprefix("file:").strip())
+
+    @property
+    def cookie_seguro(self) -> bool:
+        """Fora de desenvolvimento o cookie de sessão só trafega em HTTPS."""
+        return self.ambiente.strip().lower() not in {"dev", "teste"}
 
     @property
     def max_upload_bytes(self) -> int:
