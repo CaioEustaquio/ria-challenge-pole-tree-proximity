@@ -15,10 +15,13 @@ htmlcov/
 !.env.example
 
 # Local model weights and data
+best.pt
+best.onnx
 *.pt
 *.pth
 checkpoints/
 dados/
+/data/
 
 # macOS
 .DS_Store
