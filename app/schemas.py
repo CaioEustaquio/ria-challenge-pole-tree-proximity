@@ -77,3 +77,77 @@ class RespostaHealth(BaseModel):
     status: str
     device: str
     depth_model: str
+
+
+# --- Usuários e ocorrências -------------------------------------------------
+# Os nomes dos campos seguem as colunas do banco.
+
+PerfilAcesso = Literal["ADMIN", "OPERATOR", "USER"]
+StatusOcorrencia = Literal["OPEN", "IN_ANALYSIS", "IN_PROGRESS", "RESOLVED", "CLOSED"]
+StatusAnalise = Literal["PENDING", "PROCESSING", "COMPLETED", "FAILED"]
+NivelRisco = Literal["LOW", "MEDIUM", "HIGH", "UNDETERMINED"]
+StatusProximidade = Literal["NEAR", "MODERATE", "FAR", "UNDETERMINED"]
+
+
+class CredenciaisLogin(BaseModel):
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+class NovoUsuario(BaseModel):
+    name: str
+    username: str
+    password: str
+    role: PerfilAcesso
+
+
+class UsuarioResposta(BaseModel):
+    id: int
+    name: str
+    username: str
+    role: PerfilAcesso
+    created_at: str
+    updated_at: str
+
+
+class DeteccoesOcorrencia(Deteccoes):
+    imagem: ImagemInfo
+
+
+class AnaliseOcorrencia(BaseModel):
+    analysis_status: StatusAnalise
+    risk_level: NivelRisco | None
+    tree_detected: bool | None
+    pole_detected: bool | None
+    wires_detected: bool | None
+    proximity_status: StatusProximidade | None
+    estimated_distance_meters: float | None = Field(
+        description="Nulo enquanto DISTANCIA_VALIDADA=false ou sem estimativa."
+    )
+    depth_image_url: str | None
+    detections: DeteccoesOcorrencia | None = Field(
+        description="Contornos da segmentação; omitidos na listagem."
+    )
+    created_at: str
+    updated_at: str
+
+
+class OcorrenciaResposta(BaseModel):
+    id: int
+    user_id: int
+    username: str
+    description: str
+    latitude: float
+    longitude: float
+    location_accuracy: float | None
+    location_captured_at: str | None
+    status: StatusOcorrencia
+    created_at: str
+    updated_at: str
+    image_url: str
+    thumbnail_url: str
+    analysis: AnaliseOcorrencia
+
+
+class AlterarStatus(BaseModel):
+    status: StatusOcorrencia

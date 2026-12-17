@@ -39,6 +39,21 @@ class ErroAutenticacao(ErroAPI):
         super().__init__(mensagem)
 
 
+class ErroProibido(ErroAPI):
+    status_code = 403
+    codigo = "proibido"
+
+
+class ErroNaoEncontrado(ErroAPI):
+    status_code = 404
+    codigo = "nao_encontrado"
+
+
+class ErroConflito(ErroAPI):
+    status_code = 409
+    codigo = "conflito"
+
+
 class ErroArquivoMuitoGrande(ErroAPI):
     status_code = 413
     codigo = "arquivo_muito_grande"
