@@ -90,18 +90,87 @@ curl -X POST http://127.0.0.1:8000/v1/analisar \
 Documentação interativa: `http://127.0.0.1:8000/docs` (o endpoint de análise aparece
 com o esquema de API key).
 
+## Ocorrências
+
+Usuários registram ocorrências com foto, descrição e localização do dispositivo; o
+backend guarda tudo em SQLite e analisa a foto em segundo plano.
+
+### Primeiro uso
+
+```bash
+uv run python -m scripts.criar_usuario --nome "Maria Silva" --usuario maria.silva
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+O script pede a senha e cria um `ADMIN` (use `--perfil` para outro). Os demais usuários
+são cadastrados pelo `ADMIN` na tela **Usuários**. As migrations rodam no startup.
+
+**Sem os pesos dos modelos**, defina `ANALISE_HABILITADA=false`: tudo funciona, menos a
+análise. As ocorrências ficam `PENDING` e são processadas quando o backend voltar a
+subir com os modelos. As demais variáveis obrigatórias do `.env` continuam exigidas.
+
+### Perfis
+
+| Ação | `USER` | `OPERATOR` | `ADMIN` |
+|---|---|---|---|
+| Registrar ocorrência | sim | não | sim |
+| Ver ocorrências, fotos e análises | só as próprias | todas | todas |
+| Alterar status administrativo | não | sim | sim |
+| Excluir ocorrência | não | não | sim |
+| Listar e cadastrar usuários | não | não | sim |
+
+As permissões são verificadas na API. Ocorrência alheia responde `404` para `USER`.
+
+### Rotas
+
+A sessão fica em cookie `HttpOnly`, válida por `SESSAO_HORAS`. Detalhes em `/docs`.
+
+| Rota | Descrição |
+|---|---|
+| `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/eu` | sessão |
+| `GET`, `POST /v1/usuarios` | usuários (`ADMIN`) |
+| `POST /v1/ocorrencias` | cadastro (`multipart/form-data`) |
+| `GET /v1/ocorrencias?status=&antes_de=&limite=` | lista, da mais nova para a mais antiga |
+| `GET`, `PATCH`, `DELETE /v1/ocorrencias/{id}` | detalhe, status e exclusão |
+| `GET /v1/ocorrencias/{id}/foto`, `/profundidade` | imagens |
+
+### Banco, fotos e análise
+
+- **Migrations:** arquivos `app/migrations/NNNN_nome.sql`, aplicados em ordem e
+  registrados em `schema_migrations`. Para evoluir o banco, crie um novo arquivo; não
+  edite um já aplicado.
+- **Fotos:** ficam em `UPLOADS_DIR`; o banco guarda só o caminho relativo. O EXIF é
+  descartado (inclusive GPS), exceto modelo e focal, usados na análise.
+- **Fila:** é a própria tabela `ticket_analysis`. Análise interrompida por reinício volta
+  para a fila, com até 3 tentativas.
+- **Distância:** é gravada, mas a API só a devolve com `DISTANCIA_VALIDADA=true`.
+- **Backup:** com o app no ar, use `sqlite3 data/database.db ".backup copia.db"` e copie
+  também `UPLOADS_DIR`. Copiar só o `.db` pode perder gravações recentes (modo WAL).
+
+### Hospedagem
+
+1. Monte um **volume ou disco persistente** em `/data`, com escrita para o uid 10001. A
+   imagem Docker já aponta `DATABASE_URL` e `UPLOADS_DIR` para lá.
+2. Use **uma única instância** e um único worker.
+3. Sirva por **HTTPS**: sem ele o navegador não libera a localização e, com
+   `AMBIENTE=producao`, o cookie de login não é aceito.
+4. Crie o primeiro `ADMIN` no servidor:
+   `docker exec -it <container> python -m scripts.criar_usuario --nome ... --usuario ...`
+
+Não há limite de tentativas de login na aplicação; configure-o no proxy.
+
 ## Interface web
 
 A aplicação serve uma interface pronta em **`http://127.0.0.1:8000/ui/`** (a raiz `/`
 redireciona para ela). Não há build de frontend nem servidor separado: os arquivos
-estão em `app/static/` e são servidos pelo próprio FastAPI.
+estão em `frontend/` e são servidos pelo próprio FastAPI.
 
-Na interface é possível:
+Além das ocorrências, a tela **Análise avulsa** (`#/analise`) usa a API key, não exige
+login e não grava nada. Nela é possível:
 
 - enviar JPEG/PNG por seleção ou arrastando para a área de upload;
-- informar a API key (opcionalmente lembrada apenas na `sessionStorage` da aba);
 - preencher focal em pixels e modelo do celular, ambos opcionais;
-- ver risco, distância mínima, incerteza, confiança, avisos, tempos e o JSON completo;
+- ver risco, distância mínima, incerteza, confiança e avisos;
 - visualizar os contornos de vegetação, fio e poste desenhados sobre a foto.
 
 A chave **não** é embutida no HTML/JS nem gravada em log. A página apenas a envia no
@@ -255,6 +324,12 @@ Tudo é configurado por ambiente/.env. Campos obrigatórios não têm default no
 | `MAX_DETECCOES_POR_PAPEL` | `50` | limite de detecções na resposta |
 | `CONFIANCA_PENALIDADE_FOCAL_ESTIMADA` | `0.7` | heurística |
 | `SENSOR_WIDTHS` | `{}` | JSON opcional device -> largura em mm |
+| `AMBIENTE` | `dev` | fora de `dev`, o cookie de sessão exige HTTPS |
+| `DATABASE_URL` | `file:./data/database.db` | arquivo SQLite |
+| `UPLOADS_DIR` | `./data/uploads` | fotos das ocorrências |
+| `SESSAO_HORAS` | `12` | duração do login |
+| `ANALISE_HABILITADA` | `true` | `false` sobe sem carregar os modelos |
+| `DISTANCIA_VALIDADA` | `false` | `true` exibe a distância nas ocorrências |
 | `CORS_ORIGINS` | vazio | lista separada por vírgula; sem CORS se vazio |
 | `LOG_LEVEL` / `LOG_JSON` | `INFO` / `true` | logs estruturados |
 | `SALVAR_IMAGENS` | `false` | persistência off por padrão |
@@ -268,7 +343,9 @@ sobe e o log mostra o motivo.
 
 - Logs em JSON com `id_analise`, dispositivo, tempos por etapa, risco, distância e
   avisos. A API key, o GPS e o conteúdo da imagem não são logados.
-- Imagens **não são persistidas** por padrão. Com `SALVAR_IMAGENS=true`, a cópia é
+- As fotos e coordenadas das **ocorrências são persistidas**, pois são o registro em si.
+  Defina base legal e prazo de retenção; o `ADMIN` pode excluir registros.
+- Na análise avulsa (`/v1/analisar`), imagens **não são persistidas** por padrão. Com `SALVAR_IMAGENS=true`, a cópia é
   gravada **sem EXIF**, mas rostos e placas permanecem visíveis. Isso exige base legal,
   controle de acesso e prazo de retenção definidos pelo operador.
 - Não há reconhecimento facial, OCR de placas nem geocodificação nesta versão.
@@ -343,6 +420,8 @@ docker run --rm --gpus all -p 8000:8000 \
   -v "$PWD/best.pt":/modelos/best.pt:ro \
   -v "$PWD/checkpoints/depth_pro.pt":/modelos/depth_pro.pt:ro \
   -v "$PWD/dados":/dados \
+  -e AMBIENTE=producao \
+  -v tree2wire-data:/data \
   conflito-vegetacao-api
 ```
 
@@ -391,12 +470,16 @@ Verifique e valide juridicamente antes de uso comercial:
 ```
 app/
   main.py, fabrica.py, config.py, schemas.py, deps.py, erros.py, logs.py
-  routers/analisar.py, routers/health.py
+  banco.py, migrations/*.sql
+  repositorios/{usuarios,ocorrencias}.py
+  routers/{analisar,health,auth,usuarios,ocorrencias}.py
   services/analise.py, segmentacao.py, geometria.py, risco.py
+  services/{usuarios,ocorrencias,armazenamento,processador}.py
   services/profundidade/{base,depth_pro}.py
   utils/device.py, utils/imagem.py
-  static/index.html, static/styles.css, static/app.js
-scripts/validar_campo.py
+frontend/
+  index.html, styles.css, app.js, api.js, ui.js, telas/*.js
+scripts/validar_campo.py, scripts/criar_usuario.py
 tests/
 Dockerfile
 pyproject.toml
